@@ -5,3 +5,5 @@ __pycache__/
 *.kicad_pcb.lck
 *.kicad_sch.lck
 ~*.lck
+
+/fpga/cmod-a7/build/

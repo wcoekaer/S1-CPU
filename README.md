@@ -6,6 +6,7 @@ S1 is an 8-bit instruction set with four byte registers, 16-bit addresses, and a
 | --- | --- |
 | [site/dist](site/dist/) | Published site, browser assembler and CPU emulator, instruction catalog, examples, board viewer and schematic |
 | [docs](docs/) | Original ISA specification, programmer’s manual in PDF and Word, and document generators |
+| [fpga/cmod-a7](fpga/cmod-a7/CMOD-A7.txt) | Synthesizable Cmod A7-35T implementation, pinout, Vivado build and RTL verification |
 | [hardware](hardware/) | KiCad 9 project, schematic and PCB, hardware guide, BOM, 3D renders, and Gerbers and drills |
 | [hardware/rom](hardware/rom/) | Four control EEPROM images, host diagnostic ROM, assembly source, and SHA-256 checksums |
 | [hardware/checks](hardware/checks/) | Pin-level simulation, reference vectors, and electrical and layout reports |
