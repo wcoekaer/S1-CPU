@@ -12,7 +12,7 @@ S1 is an 8-bit instruction set with four byte registers, 16-bit addresses, and a
 | [hardware/checks](hardware/checks/) | Pin-level simulation, reference vectors, and electrical and layout reports |
 | [hardware/routing](hardware/routing/) | Board placement and routing scripts, base board, and final four-layer router input and session |
 | [tests](tests/) and [tools](tools/) | Assembler, CPU and ISA checks, and the silicon transistor-count estimate |
-| [releases](releases/) | Hardware and fabrication ZIPs and both site deployment archives |
+| [releases](releases/) | Hardware and fabrication ZIPs and site deployment archives |
 | [archive](archive/) | Earlier routing experiments, document proofs, and development outputs |
 
 ## Run the reference site

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#152d27">
+  <meta name="description" content="Build, simulate and wire the S1 bit-serial processor on a Digilent Cmod A7-35T FPGA.">
+  <title>Cmod A7 FPGA guide · S1</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="top wrap">
+  <a class="brand" href="./#overview" aria-label="S1 reference home"><span class="brandmark">S1</span><span>Processor reference</span></a>
+  <nav aria-label="Main"><a href="./#overview">Overview</a><a href="./#emulator">Emulator</a><a href="./#instructions">Instructions</a><a href="./#timing">Timing</a><a href="./#hardware" aria-current="location">Hardware</a></nav>
+  <a href="./s1-programmers-manual.pdf" class="headerpdf">Manual <span>PDF</span></a>
+</div></header>
+<main id="main" class="wrap view cmod-page" tabindex="-1">
+  <p class="eyebrow">S1 Serial &nbsp;/&nbsp; FPGA implementation</p>
+  <h1 class="subhead">S1 on the Cmod A7</h1>
+  <p class="lede">Build the bit-serial S1 for a Digilent Cmod A7-35T. The first program checks memory and lights a pass or fail LED. All it needs on the bench is the programmed board and a micro-USB data cable.</p>
+  <div class="actions"><a class="button primary" href="./hardware/s1-cmod-a7-source.zip" download>Download FPGA source (ZIP)</a><a class="textlink" href="./hardware/s1-cmod-a7.txt">Full guide (TXT)</a></div>
+  <div class="cmod-layout">
+    <nav class="cmod-contents" aria-label="FPGA guide sections"><b>On this page</b>
+      <a href="#build">Build and program</a><a href="#boot">First boot</a><a href="#pins">Breadboard pinout</a><a href="#clock">Clock and bus timing</a><a href="#verification">Verification</a>
+    </nav>
+    <div class="cmod-body">
+      <section id="build">
+        <h2>Build and program</h2>
+        <ol>
+          <li>Download and extract the source ZIP. Open a terminal in the extracted <code>s1-cmod-a7</code> directory. It contains the Verilog, pin constraints, original ROM images, and simulation tests.</li>
+          <li>Install Python 3 and AMD Vivado with Artix-7 device support. The build targets <code>xc7a35tcpg236-1</code> on the Rev B Cmod A7-35T.</li>
+          <li>Prepare the ROM images, then build the bitstream.</li>
+        </ol>
+        <pre><code>python3 fpga/cmod-a7/prepare_roms.py
+vivado -mode batch -nolog -nojournal -source fpga/cmod-a7/build.tcl</code></pre>
+        <p>Connect the unwired board by micro-USB. In Vivado Hardware Manager, choose <strong>Open Target → Auto Connect → Program Device</strong> and select <code>fpga/cmod-a7/build/s1-cmod-a7.bit</code>. JTAG loads the FPGA until power is removed.</p>
+      </section>
+      <section id="boot">
+        <h2>First boot</h2>
+        <p>Leave DIP pins 38 and 39 open. The board oscillator drives the CPU, and the S1 boots the diagnostic from internal FPGA memory. It writes the bytes <code>$00–$0F</code> at <code>$0200–$020F</code>, then reads them back.</p>
+        <dl class="cmod-signals">
+          <div><dt>LED1 · A17</dt><dd>Pass. The CPU wrote <code>$A5</code> to <code>$6000</code>. Simulation reaches this point in about 0.15 seconds.</dd></div>
+          <div><dt>LED2 · C16</dt><dd>Fail. A byte differed from its expected value and the CPU wrote <code>$5A</code> to <code>$6000</code>.</dd></div>
+        </dl>
+        <p>The separate DONE light indicates FPGA configuration. Press and release the onboard button wired to A18 to restart the diagnostic.</p>
+      </section>
+      <section id="pins">
+        <h2>Breadboard pinout</h2>
+        <p>The Cmod has a 48-pin DIP and the S1 module has a custom 40-pin header. Use the signal names when wiring a Cmod carrier to a Rev A memory board. The table lists physical pins in bit order.</p>
+        <div class="scrolltable"><table>
+          <thead><tr><th scope="col">Signal</th><th scope="col">Cmod A7 DIP</th><th scope="col">S1 Rev A DIP</th></tr></thead>
+          <tbody>
+            <tr><td>A0–A13</td><td>1–14</td><td>3–16</td></tr>
+            <tr><td>A14, A15</td><td>17, 18</td><td>17, 18</td></tr>
+            <tr><td>D0–D7</td><td>19, 20, 21, 22, 23, 26, 27, 28</td><td>31–38</td></tr>
+            <tr><td>/RD, /WR, RW, SYNC</td><td>29, 30, 31, 32</td><td>27, 28, 29, 30</td></tr>
+            <tr><td>PHI1, PHI2</td><td>33, 34</td><td>25, 26</td></tr>
+            <tr><td>/IRQ, /RESET</td><td>35, 36</td><td>23, 22</td></tr>
+            <tr><td>EXTCLK</td><td>37</td><td>24</td></tr>
+            <tr><td>External memory select</td><td>38</td><td>Carrier jumper</td></tr>
+            <tr><td>External clock select</td><td>39</td><td>Carrier jumper</td></tr>
+            <tr><td>Data transceiver /OE</td><td>40</td><td>Carrier enable</td></tr>
+            <tr><td>Ground</td><td>25</td><td>1, 19, 20, 21, 40</td></tr>
+          </tbody>
+        </table></div>
+        <p><strong>Power and logic levels.</strong> Cmod digital I/O operates at 3.3 V. Use level translation with 5 V memory and peripherals, including a bidirectional transceiver on D0–D7. Share ground. Disconnect any external supply from VU (DIP 24) before attaching USB. <a class="textlink" href="https://digilent.com/reference/_media/reference/programmable-logic/cmod-a7/cmod_a7_rm.pdf">Digilent board manual and pin orientation</a></p>
+        <h3>Boot from external memory</h3>
+        <p>Hold reset, strap pin 38 to 3.3 V, and release reset. Map SRAM at <code>$0000–$7FFF</code> and ROM at <code>$8000–$FFFF</code>. Program the external ROM with <code>hardware/rom/host-bringup.bin</code> from the ZIP. The first two reads should be <code>$FFFC</code> and <code>$FFFD</code>, followed by an opcode fetch at <code>$8000</code> with SYNC asserted. <a class="textlink" href="./hardware/s1-rev-a-guide.pdf">External memory wiring (PDF)</a></p>
+      </section>
+      <section id="clock">
+        <h2>Clock and bus timing</h2>
+        <p>The 12 MHz board oscillator gives the S1 a 1 MHz master tick. Four ticks execute one microstep. PHI1 and PHI2 each repeat at 250 kHz. Reads sample data one tick after /RD falls. Writes give one tick each for setup, the /WR pulse, and hold.</p>
+        <p>For manual stepping, hold reset, strap pin 39 to 3.3 V, keep pin 37 low, and release reset. Apply clean 0–3.3 V pulses to pin 37, with at least 0.5 µs each high and low, up to 1 MHz. Four rising edges advance one microstep. This clock selection works in either memory mode.</p>
+      </section>
+      <section id="verification">
+        <h2>Verification</h2>
+        <p>With Python 3, Icarus Verilog (<code>iverilog</code>), and <code>vvp</code> on your path, run both testbenches from the extracted directory.</p>
+        <pre><code>python3 fpga/cmod-a7/verify.py</code></pre>
+        <p>The core passed 2,817 instruction and interrupt cases. Board simulation covered both boot modes, read and write timing, clock stepping, reset, IRQ return, and the failure LED. Yosys synthesis used 41 of the 35T’s 50 block RAMs. Vivado bitstream generation, physical timing, and operation on a programmed Cmod still need verification.</p>
+      </section>
+    </div>
+  </div>
+</main>
+<footer><div class="wrap"><span><b>S1</b> &nbsp; Processor reference</span><a href="./#hardware">Rev A logic board and schematic</a></div></footer>
+</body></html>

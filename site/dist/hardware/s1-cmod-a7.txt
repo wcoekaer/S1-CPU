@@ -1,0 +1,161 @@
+S1 on the Digilent Cmod A7-35T
+=============================
+
+Target and cost
+---------------
+Target the breadboard-format Cmod A7-35T, Rev B, Digilent SKU 410-328-35.
+Its FPGA is an Artix-7 XC7A35T-1CPG236C. Use part xc7a35tcpg236-1 in Vivado.
+Digilent's US listing showed $107 for the module on 2026-12-03. Budget separately
+for a micro-USB data cable, breadboard, and any 5 V interface or external memory.
+Product: https://digilent.com/shop/cmod-a7-35t-breadboardable-artix-7-fpga-module/?setCurrencyId=1
+
+The module has a 12 MHz input clock, 20,800 LUTs, 50 block RAMs of 36 Kibit,
+44 digital DIP signals, 512 KiB of onboard SRAM, a 4 MB configuration flash,
+and a USB JTAG/UART bridge. This design uses JTAG for programming and FPGA
+block RAM for its built-in demo. The board's separate SRAM and USB UART remain
+available for a future memory controller or console.
+Board manual: https://digilent.com/reference/_media/reference/programmable-logic/cmod-a7/cmod_a7_rm.pdf
+
+Build and try it with just USB
+------------------------------
+Use Python 3 and AMD Vivado with Artix-7 device support. From the repository root:
+
+    python3 fpga/cmod-a7/prepare_roms.py
+    vivado -mode batch -nolog -nojournal -source fpga/cmod-a7/build.tcl
+
+The Tcl flow synthesizes, places, and routes the CPU, writes utilization, timing
+and DRC reports, checks internal setup/hold slack, then writes
+fpga/cmod-a7/build/s1-cmod-a7.bit. The .mem inputs in that same directory are
+generated from the committed programmer binaries, including host-bringup.bin.
+
+1. Start with an unwired Cmod. Connect a micro-USB data cable.
+2. In Vivado Hardware Manager choose Open Target, Auto Connect, then Program
+   Device. Select s1-cmod-a7.bit. JTAG programming lasts until power is removed.
+3. With both mode straps open the CPU starts the built-in diagnostic. Expect
+   the individual LED on A17 (LED1) to light after about 0.15 seconds. The
+   individual LED on C16 (LED2) indicates failure. The board's DONE LED only
+   indicates FPGA configuration. Press and release the onboard button wired
+   to A18 to restart the CPU.
+4. The diagnostic writes $00 through $0F at $0200 through $020F, reads them back
+   and writes $A5 (pass) or $5A (fail) to $6000. The LEDs latch this result in
+   both memory modes. In demo mode the external read/write strobes are inactive
+   and the data pins are high impedance.
+
+Hardware description
+--------------------
+rtl/s1_serial.v implements the Rev A bit-serial CPU. Each microinstruction is
+a 28-bit word assembled from the four original control ROM images. The
+14-bit next-state field and a one-bit test select the next word. A 256 x 1
+distributed RAM holds register bits and temporary state. Separate latches
+assemble the 16-bit host address and 8-bit write data, and capture a full byte
+on reads. The existing microcode implements reset, interrupts, flags, and all
+S1 v0.1 instructions, including traps for illegal encodings.
+
+rtl/s1_cmod_a7.v supplies the clock enables, reset and IRQ synchronizers, pin
+drivers, indicators and a 64 KiB demonstration memory. Its lower 32 KiB accepts
+writes. The upper 32 KiB contains the host diagnostic and vectors. Reset fetches
+the little-endian vector at $FFFC/$FFFD and the supplied image starts at $8000.
+Warm reset restarts the CPU. The demo RAM retains its contents until overwritten
+or the FPGA is configured again.
+
+The 12 MHz board clock drives all registers. Internally one enable every twelve
+edges gives a 1 MHz master tick. Four ticks execute one serial microstep.
+PHI1 and PHI2 each repeat at 250 kHz, with a one-tick gap between pulses.
+Rev A serial instruction times apply. The same 16-byte copy used by the
+programmer's manual takes 52,556 master ticks with the reference input data.
+
+    Microstep phase    External bus action
+    0 (PHI1)           Both strobes high. No FPGA data drive.
+    1                  /RD and fetch SYNC assert for a read. A write drives data.
+    2 (PHI2)           Capture read data on entry. /WR goes low for a write.
+    3                  Release strobes. Hold write data until phase 0.
+
+A read has one master tick from /RD falling to capture and two ticks total with
+/RD low. Writes give one tick each for setup, /WR pulse and hold. At 1 MHz those
+intervals are nominally 1 us. Route and translator delays reduce the pin margin.
+See the Rev A hardware guide for the asynchronous memory hookup and timing.
+
+Cmod DIP wiring
+---------------
+The S1 board has a custom 40-pin interface. The Cmod has a different 48-pin DIP
+pinout. Wire by signal. Numbers below identify physical pins, viewed using
+Figure 8.1 in the Digilent manual. FPGA ball assignments are in cmod-a7.xdc.
+
+    Signal              Cmod DIP pins, in bit order        Rev A 40-pin DIP
+    A0..A13             1..14                              3..16
+    A14, A15            17, 18                             17, 18
+    D0..D7              19, 20, 21, 22, 23, 26, 27, 28     31..38
+    /RD, /WR, RW, SYNC  29, 30, 31, 32                     27, 28, 29, 30
+    PHI1, PHI2          33, 34                             25, 26
+    /IRQ, /RESET        35, 36                             23, 22
+    EXTCLK              37                                 24
+    External bus strap  38                                 carrier jumper
+    External tick strap 39                                 carrier jumper
+    Data transceiver /OE 40                                carrier enable
+    Ground              25                                 1, 19, 20, 21, 40
+
+Memory and clock selection are independent. An open strap reads low. To select
+a mode, hold the reset button, tie the corresponding input to 3.3 V (available
+on the Pmod supply), then release reset. Both strap values latch during reset.
+
+  Pin 38 high: expose the memory bus and boot from external ROM. Wire
+  asynchronous SRAM at $0000-$7FFF and ROM at $8000-$FFFF. Program the
+  external ROM with hardware/rom/host-bringup.bin to repeat the diagnostic.
+  Check for reads at $FFFC and $FFFD, then a fetch with SYNC at $8000.
+
+  Pin 39 high: advance one phase per rising edge on pin 37. Supply a clean
+  0-3.3 V square wave up to 1 MHz, or a debounced step input. Hold it low
+  through reset and allow at least 0.5 us each for high and low. The signal
+  passes through a synchronizer in the 12 MHz domain. Four pulses execute
+  one microstep. Keep pin 39 open to use the board oscillator.
+
+  /IRQ is an active-low level input. /RESET and /IRQ have FPGA pull-ups.
+  A ground-referenced open-drain source can assert either input. Hold manual
+  reset for at least 1 us. The on-board configuration reset sequence also
+  initializes the core after programming.
+
+Power and a 5 V carrier
+-----------------------
+Power the Cmod from USB for initial testing. On the 48-pin Cmod, DIP 24 is VU
+and DIP 25 is ground. VU is driven from USB when a cable is connected. Disconnect
+any external VU supply before connecting USB. DIP 15 and 16 are analog inputs.
+Use a common ground for the Cmod, translators and external memory.
+
+The DIP signals use 3.3 V LVCMOS. Translate inputs from a 5 V host, including
+data reads, reset, IRQ and an external clock. Provide suitable output levels for
+the 5 V memory and peripherals. A bidirectional, dual-supply data transceiver
+can use DIP 40 as active-low output enable. If its A side is the FPGA and a
+high DIR selects A-to-B, drive DIR with the inverse of RW (DIP 31). This enables
+the FPGA-to-host direction during write setup, pulse and hold. In idle and reset
+the data path is disabled. Fit hardware pull-ups on the memory strobes and
+transceiver /OE to keep them inactive while the FPGA is unconfigured. A 3.3 V
+host memory can connect directly with the correct address decoding.
+
+Verification and measured scope
+-------------------------------
+From the repository root with Python 3, iverilog and vvp on PATH:
+
+    python3 fpga/cmod-a7/verify.py
+
+The core bench runs 2,817 reference cases, checking final register bits and
+ordered bus events. The board bench separately boots the real diagnostic
+through internal and external memory, checks the three reset/fetch addresses,
+read and write widths, bus ownership, the failure LED using a corrupted read,
+button and pin reset, external clock stepping, and IRQ entry and return
+through the breadboard pins.
+
+For an independent 7-series synthesis estimate with Yosys:
+
+    cd fpga/cmod-a7
+    python3 prepare_roms.py
+    cd build
+    yosys -p "read_verilog ../rtl/s1_serial.v ../rtl/s1_cmod_a7.v; synth_xilinx -family xc7 -top s1_cmod_a7; check -assert; stat"
+
+Both Icarus RTL benches passed. Yosys mapped the design to 41 RAMB36E1s
+(25 control store and 16 demo memory), one RAM256X1S and eight bidirectional
+I/O buffers. These are synthesis results. Physical timing, Vivado implementation
+and operation on a programmed Cmod are still unverified.
+
+Digilent's master pin constraints:
+https://github.com/Digilent/digilent-xdc/blob/master/Cmod-A7-Master.xdc
+S1 module wiring and bring-up: ../../hardware/S1-Hardware-Guide.pdf
