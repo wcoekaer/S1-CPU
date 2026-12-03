@@ -1,0 +1,101 @@
+<style>
+.s1-arch {
+  --s1-trace: #7bc8a6;
+  --s1-node: #203c35;
+  --s1-ink: #f1f6ea;
+  --s1-sub: #b2c9ba;
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  width: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #142925;
+  color: var(--s1-ink);
+  font-family: "IBM Plex Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+}
+.s1-arch *, .s1-arch *::before, .s1-arch *::after { box-sizing: border-box; }
+.s1-arch-board {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 480 / 285;
+  min-height: 238px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 36% 49%, #27473b47, transparent 76%),
+    radial-gradient(#94ba991f .7px, transparent .9px) 1px 1px / 12px 12px;
+}
+.s1-arch-heading {
+  position: absolute;
+  left: 6.2%; top: 7%;
+  display: flex; align-items: baseline; gap: .65em;
+}
+.s1-arch-id { font-size: clamp(25px,7cqi,36px); font-weight: 700; line-height: 1; letter-spacing: -.085em; }
+.s1-arch-name { color: var(--s1-sub); font-size: clamp(11px,2.55cqi,14px); letter-spacing: .015em; }
+.s1-arch-die {
+  position: absolute; left: 6.2%; right: 23%; top: 27%; bottom: 10%;
+  border: 1px solid #72968389;
+  background:
+    linear-gradient(135deg,#5c857622,transparent 43%),
+    repeating-linear-gradient(135deg,transparent 0 5px,#8dd7a603 5px 6px);
+}
+.s1-arch-die::before, .s1-arch-die::after {
+  content:""; position:absolute; top:-4px; bottom:-4px; width:7px;
+  background:linear-gradient(#a4c8ac,#a4c8ac) top/7px 1px no-repeat,
+    linear-gradient(#a4c8ac,#a4c8ac) bottom/7px 1px no-repeat;
+}
+.s1-arch-die::before { left:-4px; }
+.s1-arch-die::after { right:-4px; }
+.s1-arch-key, .s1-arch-port { position: absolute; transform: translateY(-50%); white-space: nowrap; }
+.s1-arch-key {
+  color: var(--s1-sub); font-size: clamp(10px,2.25cqi,12px); line-height: 1;
+  left: 9.9%; letter-spacing: .005em;
+}
+.s1-arch-key.is-data { top: 34%; }
+.s1-arch-key.is-address { top: 65%; }
+.s1-arch-regs {
+  position: absolute; left: 9.9%; width: 28.1%; height: 13%; display: grid; gap: 3px;
+}
+.s1-arch-regs.is-data { top: 40%; grid-template-columns: repeat(4,1fr); }
+.s1-arch-regs.is-address { top: 71%; grid-template-columns: repeat(2,1fr); }
+.s1-arch-regs span, .s1-arch-unit {
+  display: grid; place-items: center;
+  background: var(--s1-node); border: 1px solid #85ba9d;
+  color: var(--s1-ink); font-size: clamp(13px,3.2cqi,17px); font-weight: 600;
+  line-height: 1; text-align: center;
+}
+.s1-arch-link, .s1-arch-out {
+  position: absolute; height: 5px; transform: translateY(-50%);
+  border-top: 1px solid var(--s1-trace); border-bottom: 1px solid #78b9917d;
+}
+.s1-arch-link { left: 38%; width: 10.6%; }
+.s1-arch-out { left: 69.8%; width: 10.6%; }
+.s1-arch-out::after {
+  content: ""; position: absolute; right: -3px; top: -2px; width: 7px; height: 7px;
+  border: 1px solid var(--s1-trace); border-radius: 50%; background: #152d27;
+}
+.s1-arch-link.is-data, .s1-arch-out.is-data, .s1-arch-port.is-data { top: 46.5%; }
+.s1-arch-link.is-address, .s1-arch-out.is-address, .s1-arch-port.is-address { top: 77.5%; }
+.s1-arch-unit { position:absolute; left:48.5%; width:21.4%; height:15%; letter-spacing:.045em; }
+.s1-arch-unit.is-data { top:39%; }
+.s1-arch-unit.is-address { top:70%; font-size:clamp(11px,2.85cqi,15px); }
+.s1-arch-port { left: 83%; display: grid; gap: 3px; }
+.s1-arch-port b { font-size: clamp(11px,2.65cqi,14px); font-weight: 700; line-height:1.2; }
+.s1-arch-port small { color: var(--s1-sub); font-size: clamp(10px,2.25cqi,12px); line-height:1.2; }
+.s1-arch-divider { position:absolute; top:58.5%; left: 9.9%; right: 30%; border-top: 1px dashed #6b8c7e52; }
+</style>
+<figure class="s1-arch" role="img" aria-label="Simplified S1 datapath. A, B, C and D are 8-bit registers that feed the arithmetic and logic unit. X and Y are 16-bit pointers for the address unit. The external bus carries eight data bits and sixteen address bits.">
+  <div class="s1-arch-board" aria-hidden="true">
+    <div class="s1-arch-heading"><span class="s1-arch-id">S1</span><span class="s1-arch-name">Logical datapath</span></div>
+    <div class="s1-arch-die"></div>
+    <div class="s1-arch-divider"></div>
+    <div class="s1-arch-key is-data">Byte registers</div>
+    <div class="s1-arch-regs is-data"><span>A</span><span>B</span><span>C</span><span>D</span></div>
+    <div class="s1-arch-link is-data"></div><div class="s1-arch-unit is-data">ALU</div><div class="s1-arch-out is-data"></div>
+    <div class="s1-arch-port is-data"><b>D0–D7</b><small>Data</small></div>
+    <div class="s1-arch-key is-address">Pointers</div>
+    <div class="s1-arch-regs is-address"><span>X</span><span>Y</span></div>
+    <div class="s1-arch-link is-address"></div><div class="s1-arch-unit is-address">Address</div><div class="s1-arch-out is-address"></div>
+    <div class="s1-arch-port is-address"><b>A0–A15</b><small>Address</small></div>
+  </div>
+</figure>

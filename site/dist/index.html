@@ -1,0 +1,186 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow, noarchive"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#152d27"><title>S1 Processor Reference</title><meta name="description" content="The S1 8-bit CPU instruction set, timing reference and interactive assembly workbench."><link rel="stylesheet" href="./style.css"></head><body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="top wrap"><a class="brand" href="#overview" aria-label="S1 reference home"><span class="brandmark">S1</span><span>Processor reference</span></a><nav aria-label="Main"><a href="#overview">Overview</a><a href="#emulator">Emulator</a><a href="#instructions">Instructions</a><a href="#timing">Timing</a><a href="#hardware">Hardware</a></nav><a href="./s1-programmers-manual.pdf" class="headerpdf">Manual <span>PDF</span></a></div></header>
+<main id="main" class="wrap" tabindex="-1">
+<section id="overview" class="view">
+<div class="hero"><div><p class="eyebrow">8-bit architecture &nbsp;/&nbsp; ISA v0.1</p><h1>S1 processor<br><em>field manual</em></h1><p class="intro">A byte-wide CPU in the tradition of the 6502 and Z80. Write assembly, watch the registers, and follow each instruction down to the clock.</p><div class="actions"><a href="#emulator" class="button primary">Open emulator</a><a class="button" href="./s1-programmers-manual.pdf">Read the manual</a></div></div><div class="herofig"><style>
+.s1-arch {
+  --s1-trace: #7bc8a6;
+  --s1-node: #203c35;
+  --s1-ink: #f1f6ea;
+  --s1-sub: #b2c9ba;
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  width: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #142925;
+  color: var(--s1-ink);
+  font-family: "IBM Plex Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+}
+.s1-arch *, .s1-arch *::before, .s1-arch *::after { box-sizing: border-box; }
+.s1-arch-board {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 480 / 285;
+  min-height: 238px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 36% 49%, #27473b47, transparent 76%),
+    radial-gradient(#94ba991f .7px, transparent .9px) 1px 1px / 12px 12px;
+}
+.s1-arch-heading {
+  position: absolute;
+  left: 6.2%; top: 7%;
+  display: flex; align-items: baseline; gap: .65em;
+}
+.s1-arch-id { font-size: clamp(25px,7cqi,36px); font-weight: 700; line-height: 1; letter-spacing: -.085em; }
+.s1-arch-name { color: var(--s1-sub); font-size: clamp(11px,2.55cqi,14px); letter-spacing: .015em; }
+.s1-arch-die {
+  position: absolute; left: 6.2%; right: 23%; top: 27%; bottom: 10%;
+  border: 1px solid #72968389;
+  background:
+    linear-gradient(135deg,#5c857622,transparent 43%),
+    repeating-linear-gradient(135deg,transparent 0 5px,#8dd7a603 5px 6px);
+}
+.s1-arch-die::before, .s1-arch-die::after {
+  content:""; position:absolute; top:-4px; bottom:-4px; width:7px;
+  background:linear-gradient(#a4c8ac,#a4c8ac) top/7px 1px no-repeat,
+    linear-gradient(#a4c8ac,#a4c8ac) bottom/7px 1px no-repeat;
+}
+.s1-arch-die::before { left:-4px; }
+.s1-arch-die::after { right:-4px; }
+.s1-arch-key, .s1-arch-port { position: absolute; transform: translateY(-50%); white-space: nowrap; }
+.s1-arch-key {
+  color: var(--s1-sub); font-size: clamp(10px,2.25cqi,12px); line-height: 1;
+  left: 9.9%; letter-spacing: .005em;
+}
+.s1-arch-key.is-data { top: 34%; }
+.s1-arch-key.is-address { top: 65%; }
+.s1-arch-regs {
+  position: absolute; left: 9.9%; width: 28.1%; height: 13%; display: grid; gap: 3px;
+}
+.s1-arch-regs.is-data { top: 40%; grid-template-columns: repeat(4,1fr); }
+.s1-arch-regs.is-address { top: 71%; grid-template-columns: repeat(2,1fr); }
+.s1-arch-regs span, .s1-arch-unit {
+  display: grid; place-items: center;
+  background: var(--s1-node); border: 1px solid #85ba9d;
+  color: var(--s1-ink); font-size: clamp(13px,3.2cqi,17px); font-weight: 600;
+  line-height: 1; text-align: center;
+}
+.s1-arch-link, .s1-arch-out {
+  position: absolute; height: 5px; transform: translateY(-50%);
+  border-top: 1px solid var(--s1-trace); border-bottom: 1px solid #78b9917d;
+}
+.s1-arch-link { left: 38%; width: 10.6%; }
+.s1-arch-out { left: 69.8%; width: 10.6%; }
+.s1-arch-out::after {
+  content: ""; position: absolute; right: -3px; top: -2px; width: 7px; height: 7px;
+  border: 1px solid var(--s1-trace); border-radius: 50%; background: #152d27;
+}
+.s1-arch-link.is-data, .s1-arch-out.is-data, .s1-arch-port.is-data { top: 46.5%; }
+.s1-arch-link.is-address, .s1-arch-out.is-address, .s1-arch-port.is-address { top: 77.5%; }
+.s1-arch-unit { position:absolute; left:48.5%; width:21.4%; height:15%; letter-spacing:.045em; }
+.s1-arch-unit.is-data { top:39%; }
+.s1-arch-unit.is-address { top:70%; font-size:clamp(11px,2.85cqi,15px); }
+.s1-arch-port { left: 83%; display: grid; gap: 3px; }
+.s1-arch-port b { font-size: clamp(11px,2.65cqi,14px); font-weight: 700; line-height:1.2; }
+.s1-arch-port small { color: var(--s1-sub); font-size: clamp(10px,2.25cqi,12px); line-height:1.2; }
+.s1-arch-divider { position:absolute; top:58.5%; left: 9.9%; right: 30%; border-top: 1px dashed #6b8c7e52; }
+</style>
+<figure class="s1-arch" role="img" aria-label="Simplified S1 datapath. A, B, C and D are 8-bit registers that feed the arithmetic and logic unit. X and Y are 16-bit pointers for the address unit. The external bus carries eight data bits and sixteen address bits.">
+  <div class="s1-arch-board" aria-hidden="true">
+    <div class="s1-arch-heading"><span class="s1-arch-id">S1</span><span class="s1-arch-name">Logical datapath</span></div>
+    <div class="s1-arch-die"></div>
+    <div class="s1-arch-divider"></div>
+    <div class="s1-arch-key is-data">Byte registers</div>
+    <div class="s1-arch-regs is-data"><span>A</span><span>B</span><span>C</span><span>D</span></div>
+    <div class="s1-arch-link is-data"></div><div class="s1-arch-unit is-data">ALU</div><div class="s1-arch-out is-data"></div>
+    <div class="s1-arch-port is-data"><b>D0–D7</b><small>Data</small></div>
+    <div class="s1-arch-key is-address">Pointers</div>
+    <div class="s1-arch-regs is-address"><span>X</span><span>Y</span></div>
+    <div class="s1-arch-link is-address"></div><div class="s1-arch-unit is-address">Address</div><div class="s1-arch-out is-address"></div>
+    <div class="s1-arch-port is-address"><b>A0–A15</b><small>Address</small></div>
+  </div>
+</figure>
+</div></div>
+<div class="specstrip"><div><small>Datapath</small><b>8 bits</b></div><div><small>Address space</small><b>64 KiB</b></div><div><small>Instruction size</small><b>1–3 bytes</b></div><div><small>Timing model</small><b>S1-R1</b></div></div>
+<div class="lesson"><div><p class="eyebrow">Assembly example</p><h2>A copy loop<br>in four bytes.</h2><p>X holds the source address and Y holds the destination. Each memory transfer advances its pointer. B counts the bytes left to copy.</p><a class="textlink" href="#emulator" id="openCopy">Load the copy example</a></div><div class="codecard"><div class="codecap"><b>copy.s</b><span>Loop body</span></div><div class="coderow"><span>C0</span><code><strong>copy:</strong> LD A,[X+]</code></div><div class="coderow"><span>CC</span><code>      ST [Y+],A</code></div><div class="coderow"><span>ED FC</span><code>      DJNZ B,copy</code></div><div class="codefoot">10 clocks on a taken pass · 9 on the final pass</div></div></div>
+<div class="resources"><div><h2>Programmer’s manual</h2><p>Edition 0.2 covers every instruction form, its encoding, flags and clock-by-clock bus activity.</p></div><div class="actions"><a class="button" href="./s1-programmers-manual.pdf" download>Download PDF</a><a class="textlink" href="./s1-programmers-manual.docx" download>Editable Word file</a></div></div>
+</section>
+<section id="emulator" class="view" hidden><p class="eyebrow">S1-R1 &nbsp;/&nbsp; Zero wait states</p><h1 class="subhead">CPU emulator</h1><p class="lede">Assemble a program, then step through it to watch the machine state change.</p>
+<div class="labbar"><div class="actions"><button id="assemble" class="button primary">Assemble</button><button id="step" class="button">Step</button><button id="run" class="button">Run</button><button id="pause" class="button" disabled>Pause</button><button id="reset" class="plain">Restart</button></div><label class="labselect">Example <select id="example"><option value="copy">Buffer copy</option><option value="add">16-bit addition</option><option value="call">Subroutine and stack</option><option value="irq">Interrupt handler</option></select></label></div>
+<p id="labStatus" class="status" role="status"></p>
+<div class="labgrid"><div class="panel sourcepane"><div class="panelhead"><h2>Assembly source</h2><span class="tag">.ASM</span></div><textarea id="source" aria-label="Assembly source" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"></textarea><details class="hint"><summary>Assembler syntax</summary><p>Use labels ending in a colon and semicolons for comments. Numbers are decimal, <code>$</code> or <code>0x</code> hexadecimal, or <code>%</code> binary. <code>#</code> introduces a literal. <code>.org</code> takes a numeric address. <code>.byte</code> and <code>.word</code> accept comma-separated values or labels.</p><p>Code starts at <code>$8000</code> by default. The first instruction provides the reset entry unless you supply a vector at <code>$FFFC</code>. Numeric addresses below $0100 use zero page. Symbolic addresses default to absolute. Force a width with <code>[zp(label)]</code> or <code>[abs($20)]</code>.</p></details></div>
+<div class="panel statepane"><div class="panelhead"><h2>Machine state</h2><span class="tag">HEX</span></div><div id="registers"></div><h3 class="minor">Status flags</h3><div id="flags" class="flags"></div><div class="clockline"><span>Program clocks</span><strong id="clockcount">0</strong></div><div class="clockline subtle"><span>Total including reset</span><strong id="clocktotal">3</strong></div></div></div>
+<div class="labgrid"><div class="panel"><div class="panelhead"><h2>Instruction listing</h2><span class="tag">NEXT PC HIGHLIGHTED</span></div><p class="help">Select an address to toggle a breakpoint.</p><div class="listscroll"><table class="listing"><thead><tr><th>PC</th><th>Bytes</th><th>Source</th></tr></thead><tbody id="listing"></tbody></table></div></div>
+<div class="panel"><div class="panelhead"><h2>Memory inspector</h2><span class="tag">64 KiB</span></div><form class="memtools" id="memform"><label>Address <input id="memaddr" aria-label="Memory address in hexadecimal" value="3000" maxlength="6"></label><button class="smallbtn">Go</button><button type="button" class="smallbtn" data-watch="pc">PC</button><button type="button" class="smallbtn" data-watch="x">X</button><button type="button" class="smallbtn" data-watch="y">Y</button><button type="button" class="smallbtn" data-watch="sp">SP</button></form><div id="memory" class="memgrid"></div><p class="help" id="memorynote">Highlighted bytes were written by the last instruction.</p></div></div>
+<div class="labgrid"><div class="panel"><div class="panelhead"><h2>Last bus trace</h2><span class="tag" id="tracepc">RESET</span></div><div class="trace" id="trace"></div><p class="help">F opcode fetch · O operand fetch · R read · W write · I internal</p></div><div class="panel"><div class="panelhead"><h2>Run controls</h2></div><div class="runopts"><label>Playback <select id="speed"><option value="slow">4 instructions/s</option><option value="normal" selected>30 instructions/s</option><option value="fast">Fast</option></select></label><label><input type="checkbox" id="stopoutside" checked> Pause outside assembled memory</label><label><input type="checkbox" id="irqline"> Assert IRQ line</label></div></div></div></section>
+<section id="instructions" class="view" hidden><p class="eyebrow">ISA v0.1 &nbsp;/&nbsp; Opcode map</p><h1 class="subhead">Instruction set</h1><p class="lede">Look up a mnemonic or hex opcode. Open a row for the operation, affected flags and bus trace.</p><div class="findbar"><label>Search instructions<input id="query" type="search" placeholder="Mnemonic or opcode, e.g. ADC or $22"></label><label>Family<select id="family"><option>All families</option><option>Register</option><option>Immediate</option><option>Memory</option><option>Shift</option><option>Branch</option><option>System</option></select></label></div><p class="help" id="matches" role="status"></p><div class="refhead"><span>Opcode</span><span>Instruction</span><span>Bytes</span><span>Clocks</span></div><div id="catalog"></div><details class="hint"><summary>Operand encoding and selectors</summary><p>Byte register codes 0–3 select A, B, C and D. Register-pair opcodes use <code>oooo dd ss</code>. In the four-opcode families the low two bits select the byte register. A taken relative branch adds a signed byte to the PC following the instruction. Conditional clocks list fall-through first.</p><p>For MOVW, the high nibble selects the destination and the low nibble the source. Word codes 0–4 select AB, CD, X, Y and SP. For PUSH and POP, 0–6 select A, B, C, D, X, Y and P. For $FE the descriptor packs store in bit 4, base in bits 3–2 (X, Y or SP) and byte register in bits 1–0. Bits 7–5 are zero. Unassigned selectors trap.</p></details></section>
+<section id="timing" class="view" hidden><p class="eyebrow">Reference implementation &nbsp;/&nbsp; S1-R1</p><h1 class="subhead">Clock timing</h1><p class="lede">Each letter in a bus trace is one clock. The model uses a single 8-bit bus, a 16-bit address adder, zero-wait memory and sequential instruction execution.</p>
+<div class="timinggrid"><div class="panel"><div class="panelhead"><h2>Read a bus trace</h2></div><div class="keylist"><p><b>F</b>Fetch one opcode byte</p><p><b>O</b>Fetch a following operand byte</p><p><b>R</b>Read a data, stack or vector byte</p><p><b>W</b>Write a data or stack byte</p><p><b>I</b>Perform an internal operation</p></div><p class="help">The PC advances during instruction fetch. Stack transfers update SP in the same clock. Crossing a page adds zero clocks. Post-increment takes one internal clock.</p></div>
+<div class="panel calc"><div class="panelhead"><h2>Time a buffer copy</h2></div><p>The four-byte copy loop includes pointer and counter setup. Reset and interrupts are excluded.</p><div class="calcinputs"><label>Bytes copied<input type="number" id="nbytes" min="1" max="256" value="16"></label><label>Clock (MHz)<input type="number" id="mhz" min="0.001" step="any" value="4"></label><label>Waits per bus access<input type="number" id="waits" min="0" max="255" value="0"></label></div><output id="calcout" aria-live="polite"></output><p class="help">Base clocks = 10N + 7. The loop and setup make 6N + 8 bus transfers. Each wait adds one clock to the affected transfer. These frequencies illustrate the model.</p></div></div>
+<h2 class="sectiontitle">The same copy on a 6502 and Z80</h2><p>Copy 16 bytes forward from $2000 to $3000. Each routine starts with unspecified working registers and initializes its pointers and count. Memory has zero wait states. The 6502 source and loop branch stay on their respective pages. Reset, interrupts, call and return are excluded.</p><div class="scrolltable"><table><thead><tr><th>CPU and routine</th><th>Setup</th><th>First 15 bytes</th><th>Final byte</th><th>Loop only</th><th>Total clocks</th></tr></thead><tbody><tr><td>S1-R1 · LD / ST / DJNZ</td><td>8</td><td>15 × 10</td><td>9</td><td>159</td><td><b>167</b></td></tr><tr><td>NMOS 6502 · zero-page pointers</td><td>20</td><td>15 × 18</td><td>17</td><td>287</td><td><b>307</b></td></tr><tr><td>Original Z80 · LDIR</td><td>30</td><td>15 × 21</td><td>16</td><td>331</td><td><b>361</b></td></tr></tbody></table></div>
+<details class="hint"><summary>See the 6502 and Z80 routines</summary><div class="timinggrid"><div class="panel"><h2>NMOS 6502</h2><pre>LDY #0         ; 2
+STY src        ; 3
+STY dst        ; 3
+LDA #$20       ; 2
+STA src+1      ; 3
+LDA #$30       ; 2
+STA dst+1      ; 3
+LDX #16        ; 2
+copy:
+  LDA (src),Y  ; 5
+  STA (dst),Y  ; 6
+  INY          ; 2
+  DEX          ; 2
+  BNE copy     ; 3 taken, 2 final</pre></div><div class="panel"><h2>Z80</h2><pre>LD HL,$2000    ; 10 T-states
+LD DE,$3000    ; 10
+LD BC,16       ; 10
+LDIR           ; 21 per repeat
+               ; 16 on completion</pre><p>Each T-state is one input clock. At 4 MHz, 361 T-states take 90.25 µs. At 1 MHz, the 6502 example takes 307 µs. The S1-R1 figures describe the proposed hardware model.</p></div></div></details><p class="help">These totals compare the specified routines. Fixed-address or unrolled code changes the result. Timing sources: <a class="textlink" href="https://www.bitsavers.org/components/mosTechnology/6500-50A_MCS6500pgmManJan76.pdf">MOS programming manual</a> and <a class="textlink" href="https://www.zilog.com/docs/z80/um0080.pdf">Zilog CPU manual</a>.</p><h2 class="sectiontitle">Control transfer timing</h2><div class="scrolltable"><table><thead><tr><th>Event</th><th>Trace</th><th>Clocks</th><th>Result</th></tr></thead><tbody><tr><td>IRQ entry</td><td><code>I W W W R R</code></td><td>6</td><td>Push next PC and P, then load the vector at $FFFE.</td></tr><tr><td>Reset release</td><td><code>I R R</code></td><td>3</td><td>Clear state, set SP to $0200 and load PC from $FFFC.</td></tr><tr><td>BRK / illegal $FF</td><td><code>F W W W R R</code></td><td>6</td><td>Vector at $FFFA. BRK saves the next PC. Illegal saves the fault address.</td></tr><tr><td>Invalid selector</td><td><code>F O W W W R R</code></td><td>7</td><td>Trap on the descriptor. An invalid $FE stops before the displacement fetch.</td></tr></tbody></table></div><p class="help">Reset has priority. An enabled level-sensitive IRQ is accepted between instructions. The three entry writes push PC high, PC low and P before IE clears. RTI restores P and PC in five clocks.</p></section>
+<section id="hardware" class="view" hidden aria-labelledby="hardware-title">
+  <p class="eyebrow">S1 Serial &nbsp;/&nbsp; Prototype Rev A</p>
+  <h1 class="subhead" id="hardware-title">The logic board</h1>
+  <p class="lede">The S1 works on one bit at a time inside the processor and transfers a full byte at its breadboard pins. These 3D views and the schematic come from the routed KiCad design.</p>
+  <div class="board-gallery">
+    <figure><a href="./hardware/component-side.webp" aria-label="Open the full-resolution component-side render"><img loading="lazy" decoding="async" width="1800" height="1450" src="./hardware/component-side.webp" alt="Angled 3D view of the S1 component side, with rows of logic and memory chips above the breadboard tongue."></a>
+      <figcaption><h2>Component side</h2><p>Four control EEPROMs sit along the top edge. The metal can on the left supplies the 1 MHz master clock.</p></figcaption>
+    </figure>
+    <figure><a href="./hardware/pin-side.webp" aria-label="Open the full-resolution breadboard-side render"><img loading="lazy" decoding="async" width="1600" height="1320" src="./hardware/pin-side.webp" alt="Underside of the four-layer PCB with two long parallel pin headers on its narrow plug-in tongue."></a>
+      <figcaption><h2>Breadboard side</h2><p>Two 20-pin headers straddle the breadboard channel. Four standoffs support the board body beyond the end of the breadboard.</p></figcaption>
+    </figure>
+  </div>
+  <div class="schematic-heading"><div><h2 class="sectiontitle">Board schematic</h2><p>Matching signal names connect pins across the sheet. Choose a component to inspect its pins, or fit the whole sheet to see how the circuits are grouped.</p></div></div>
+  <div class="schematic-panel">
+    <div class="schematic-tools">
+      <label for="schematic-region">Jump to
+        <select id="schematic-region">
+          <option value="" disabled>Choose a view</option>
+          <option value="sheet">Entire schematic</option>
+          <option value="control" selected>U1 · Control EEPROM</option>
+          <option value="scratch">U7 · Scratch SRAM</option>
+          <option value="bus">U12 · Data bus transceiver</option>
+          <option value="divider">U15 · Clock divider</option>
+          <option value="oscillator">X1 · Clock oscillator</option>
+          <option value="header1">J1 · Left breadboard header</option>
+          <option value="header2">J2 · Right breadboard header</option>
+        </select>
+      </label>
+      <div class="schematic-zoom" role="group" aria-label="Schematic zoom">
+        <button id="schematic-out" class="smallbtn" type="button" aria-label="Zoom out">−</button>
+        <button id="schematic-in" class="smallbtn" type="button" aria-label="Zoom in">+</button>
+        <button id="schematic-fit" class="smallbtn" type="button">Fit sheet</button>
+      </div>
+    </div>
+    <svg id="schematic-canvas" tabindex="0" role="img" aria-labelledby="schematic-description" aria-describedby="schematic-help">
+      <title id="schematic-description">Rev A schematic showing chips, pin numbers and signal names</title>
+      <image id="schematic-drawing" width="1188.9994" height="840.994" data-src="./hardware/s1-rev-a-schematic.svg"/>
+    </svg>
+    <div class="sheet-foot"><p id="schematic-help">Drag to pan, or focus the drawing and use the arrow keys.</p><a class="textlink" href="./hardware/s1-rev-a-schematic.pdf">Open schematic PDF</a></div>
+  </div>
+  <p class="hardware-guide"><a class="textlink" href="./hardware/s1-rev-a-guide.pdf">Read the hardware guide</a> for the 40-pin pinout, 5 V supply, clock timing, and RAM and ROM connections.</p>
+</section>
+</main><footer><div class="wrap"><span><b>S1</b> &nbsp; Processor reference</span><a href="./s1-programmers-manual.pdf">Programmer’s manual (PDF)</a></div></footer>
+<script type="module" src="./site.mjs"></script></body></html>

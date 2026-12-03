@@ -1,0 +1,16 @@
+S1 serial CPU prototype A
+
+4-layer FR-4, nominally 1.6 mm thick, 35 micrometre copper per layer.
+The Gerber job file names each plotted layer and specifies the stackup.
+Copper order from the component face is F.Cu, In1.Cu, In2.Cu, B.Cu.
+Both inner layers contain routed traces in addition to their copper pours.
+The board uses 0.20 mm minimum traces and 0.30 mm through-via drills.
+
+Use the closed Edge_Cuts outline for the board body and integral header tongue.
+Use the PTH Excellon file for plated holes and vias. The NPTH file defines
+the four 3.20 mm nonplated mounting holes. All drill files use millimetres.
+
+At assembly, fit J1 and J2 on the underside. Use breadboard-compatible round
+male contacts. Fit the four standoffs to support the board at the same height
+as the inserted headers. See the hardware guide and BOM for the connector
+orientation and parts.

@@ -1,0 +1,26 @@
+S1 bit-serial module, prototype A
+
+KiCad 9.0.7
+  Schematic ERC                         0 violations
+  Board DRC with schematic parity       0 violations
+  Unconnected board items               0
+  Schematic / PCB parity differences    0
+  Machine-readable results              ERC.json and DRC.json
+
+Control-store simulation
+  2,817 cases passed against the reference emulator. Each case checks final
+  register state and ordered memory transfers. Run from the project root:
+    python3 design/check_vectors.py checks/reference-vectors.json.gz
+
+  Reset took 403 microsteps. The 16-byte forward copy took 13,139 microsteps
+  (52,556 master clocks) excluding reset. To run the workload:
+    python3 design/rom_sim.py
+
+Independent IC functional model driven by the schematic pin map
+  The boot ROM read the reset vector, filled 16 external RAM locations, read
+  them back and wrote the success signature. The bench also checked bus
+  ownership. It counted 153,478 master clocks through the success signature.
+    node checks/gate-bench.mjs
+
+These checks use digital models. The first assembled board still needs power,
+timing and mechanical testing. See S1-Hardware-Guide.pdf for the procedure.
